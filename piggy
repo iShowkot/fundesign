@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# piggy - update the Fundesign fund from the terminal (macOS, needs git + python3, both come with Xcode CLT)
+set -euo pipefail
+
+SRC="${BASH_SOURCE[0]}"
+while [ -L "$SRC" ]; do D="$(cd -P "$(dirname "$SRC")" && pwd)"; SRC="$(readlink "$SRC")"; [[ $SRC != /* ]] && SRC="$D/$SRC"; done
+REPO="$(cd -P "$(dirname "$SRC")" && pwd)"
+cd "$REPO"
+
+usage() {
+cat <<'TXT'
+🐷 piggy — update the fund
+
+  piggy status                    who paid, who didn't, money left
+  piggy paid <name> [amount]      add a payment (default: the full per-person amount)
+  piggy set  <name> <amount>      set what someone has paid in total
+  piggy add  <name>               add a new person
+  piggy remove <name>             remove a person
+  piggy spent <amount> [note]     take money out of the piggy
+  piggy due <amount>              change the per-person amount
+  piggy newmonth                  everyone back to unpaid, spending to 0
+  piggy update                    get the latest version of this tool
+
+Every change is committed and pushed, and the site updates in about a minute.
+TXT
+}
+
+cmd="${1:-}"; shift || true
+[ -z "$cmd" ] || [ "$cmd" = "help" ] || [ "$cmd" = "-h" ] && { usage; exit 0; }
+
+if [ "$cmd" = "update" ]; then git pull --rebase --quiet && echo "✅ Up to date."; exit 0; fi
+
+git pull --rebase --quiet || { echo "Could not sync with GitHub. Check your internet / access."; exit 1; }
+
+MSG="$(python3 - "$cmd" "$@" <<'PY'
+import json, sys, datetime
+cmd, args = sys.argv[1], sys.argv[2:]
+F = "data.json"
+d = json.load(open(F, encoding="utf-8"))
+cur = d.get("currency", "৳")
+def money(n): return f"{cur}{n:g}"
+def find(name, must=True):
+    for m in d["members"]:
+        if m["name"].lower() == name.lower(): return m
+    if must:
+        names = ", ".join(m["name"] for m in d["members"])
+        sys.exit(f"No one called '{name}'. People: {names}")
+def num(s):
+    try:
+        v = float(s)
+        if v < 0: raise ValueError
+        return v
+    except ValueError: sys.exit(f"'{s}' is not a valid amount.")
+def need(n):
+    if len(args) < n: sys.exit("Missing arguments. Run: piggy help")
+def status():
+    total = sum(m["paid"] for m in d["members"]); avail = max(0, total - d.get("spent", 0))
+    target = d["due"] * len(d["members"])
+    print(f"\n🐷 In the piggy: {money(avail)} / {money(target)}   (spent {money(d.get('spent',0))})\n", file=sys.stderr)
+    for m in d["members"]:
+        owes = max(0, d["due"] - m["paid"])
+        mark = "✅" if owes <= 0 else "😬"
+        extra = "" if owes <= 0 else f"  owes {money(owes)}"
+        print(f"  {mark} {m['name']:<14} {money(m['paid'])}{extra}", file=sys.stderr)
+    print("", file=sys.stderr)
+
+msg = None
+if cmd == "status":
+    status(); print(""); sys.exit(0)
+elif cmd == "paid":
+    need(1); m = find(args[0]); amt = num(args[1]) if len(args) > 1 else max(0, d["due"] - m["paid"])
+    m["paid"] = round(m["paid"] + amt, 2); msg = f"{m['name']} paid {money(amt)}"
+elif cmd == "set":
+    need(2); m = find(args[0]); m["paid"] = num(args[1]); msg = f"set {m['name']} to {money(m['paid'])}"
+elif cmd == "add":
+    need(1); name = " ".join(args)
+    if find(name, False): sys.exit(f"{name} already exists.")
+    d["members"].append({"name": name, "paid": 0}); msg = f"add {name}"
+elif cmd == "remove":
+    need(1); m = find(" ".join(args)); d["members"].remove(m); msg = f"remove {m['name']}"
+elif cmd == "spent":
+    need(1); amt = num(args[0]); note = " ".join(args[1:])
+    d["spent"] = round(d.get("spent", 0) + amt, 2); msg = f"spent {money(amt)}" + (f" on {note}" if note else "")
+elif cmd == "due":
+    need(1); d["due"] = num(args[0]); msg = f"per-person amount is now {money(d['due'])}"
+elif cmd == "newmonth":
+    for m in d["members"]: m["paid"] = 0
+    d["spent"] = 0; msg = "new month"
+else:
+    sys.exit(f"Unknown command '{cmd}'. Run: piggy help")
+
+d["updated"] = datetime.date.today().isoformat()
+json.dump(d, open(F, "w", encoding="utf-8"), ensure_ascii=False, indent=2); open(F, "a").write("\n")
+status()
+print(msg)
+PY
+)" || exit 1
+
+[ -z "$MSG" ] && exit 0
+git add data.json
+git commit -q -m "piggy: $MSG"
+git push -q && echo "🚀 Pushed: $MSG — the site updates in about a minute."
