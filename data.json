@@ -2,11 +2,27 @@
   "currency": "৳",
   "due": 500,
   "spent": 0,
-  "updated": "2026-12-02",
+  "updated": "2026-12-04",
   "members": [
-    { "name": "Rafi", "paid": 500 },
-    { "name": "Nusrat", "paid": 500 },
-    { "name": "Tanvir", "paid": 200 },
-    { "name": "Mim", "paid": 0 }
+    {
+      "name": "Rafi",
+      "paid": 500
+    },
+    {
+      "name": "Nusrat",
+      "paid": 500
+    },
+    {
+      "name": "Tanvir",
+      "paid": 200
+    },
+    {
+      "name": "Mim",
+      "paid": 0
+    },
+    {
+      "name": "Nahid",
+      "paid": 0
+    }
   ]
 }
