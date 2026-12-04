@@ -1,3 +1,2 @@
-{ "name": "piggy-fund", "private": true, "type": "module",
-  "scripts": { "build": "node build.mjs" },
-  "dependencies": { "three": "latest" }, "devDependencies": { "esbuild": "latest" } }
+{ "name": "fundesign", "private": true, "type": "module",
+  "scripts": { "build": "node build.mjs" } }

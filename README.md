@@ -38,4 +38,4 @@ Every command commits and pushes for you. The site refreshes within about a minu
 
 ## Developing the site
 
-`index.html` is built from `src/` (Three.js is bundled in, so it works offline): `npm install && npm run build`.
+`index.html` is built from `src/` (no dependencies, works offline): `node build.mjs`.

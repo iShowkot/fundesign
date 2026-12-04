@@ -1,125 +1,109 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fundesign Piggy Fund</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐷</text></svg>">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fundesign</title>
 <style>
-  :root{ --ink:#2a1250; --purple:#6b36c9; --purple-d:#43208f; --pink:#ff6fb1; --gold:#ffc21a; --green:#3ddc84; --red:#ff5a6e; }
-  *{box-sizing:border-box}
-  html,body{margin:0}
-  body{
-    min-height:100vh; color:#fff; display:flex; justify-content:center; padding:18px 14px 60px;
-    font-family:"Arial Rounded MT Bold","Nunito","SF Pro Rounded",ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif; font-weight:800;
-    background:
-      radial-gradient(circle at 15% 8%, rgba(255,255,255,.9) 0 1.2px, transparent 2px) 0 0/90px 90px,
-      radial-gradient(circle at 70% 30%, rgba(255,255,255,.7) 0 1px, transparent 2px) 0 0/130px 130px,
-      radial-gradient(ellipse at 50% 105%, #ff8fc0 0, rgba(255,143,192,0) 55%),
-      linear-gradient(180deg,#1a0b45 0,#3a1a82 45%,#7a3fc0 80%,#c964b8 100%);
-    background-attachment:fixed;
-  }
-  main{width:100%; max-width:480px; position:relative}
-  .orb{position:fixed; border-radius:50%; filter:blur(30px); opacity:.35; pointer-events:none; animation:drift 9s ease-in-out infinite alternate}
-  .o1{width:180px;height:180px;background:#ffb347;left:-40px;top:20%} .o2{width:220px;height:220px;background:#5ad1ff;right:-60px;top:45%;animation-delay:-4s}
-  @keyframes drift{to{transform:translate(30px,-40px)}}
-
-  h1{margin:6px 0 2px; text-align:center; font-size:30px; letter-spacing:.5px; color:#fff;
-     -webkit-text-stroke:6px var(--ink); paint-order:stroke fill; text-shadow:0 4px 0 var(--ink)}
-  .sub{text-align:center; font-size:13px; opacity:.85; margin-bottom:4px}
-
-  .stage{position:relative; padding-top:54px}
-  .bubble{
-    position:absolute; left:50%; top:0; transform:translateX(-50%); z-index:3; width:max-content; max-width:92%;
-    background:#fff; color:var(--ink); border:4px solid var(--ink); border-radius:18px; padding:6px 14px;
-    font-size:13px; text-align:center; line-height:1.3; box-shadow:0 4px 0 rgba(0,0,0,.25);
-  }
-  .bubble::after{content:""; position:absolute; left:50%; bottom:-11px; width:14px; height:14px; background:#fff;
-    border-right:4px solid var(--ink); border-bottom:4px solid var(--ink); transform:translateX(-50%) rotate(45deg)}
-  .bubble.pop{animation:pop .35s cubic-bezier(.3,1.7,.5,1)}
-  @keyframes pop{0%{transform:translateX(-50%) scale(.75)}100%{transform:translateX(-50%) scale(1)}}
-  #canvasHost{width:100%; user-select:none; -webkit-user-select:none}
-  .fallback{font-size:140px; text-align:center; padding:20px 0}
-  .float{position:absolute; pointer-events:none; z-index:4; font-size:22px; white-space:nowrap; animation:floatUp 1.7s ease-out forwards;
-    -webkit-text-stroke:4px var(--ink); paint-order:stroke fill}
-  .float.big{font-size:30px} .float.good{color:var(--green)} .float.bad{color:var(--red)}
-  @keyframes floatUp{0%{opacity:0;transform:translate(0,10px) scale(.6)}15%{opacity:1;transform:translate(0,0) scale(1.1)}100%{opacity:0;transform:translate(var(--dx,0px),-90px)}}
-
-  /* HUD pill like the reference */
-  .hud{display:flex; align-items:center; gap:0; margin:-6px auto 0; width:fit-content; position:relative; z-index:2}
-  .hud .gem{width:74px; height:50px; margin-right:-26px; z-index:2; filter:drop-shadow(0 4px 0 rgba(0,0,0,.35)); animation:bobgem 2.4s ease-in-out infinite}
-  @keyframes bobgem{50%{transform:translateY(-3px) rotate(-3deg)}}
-  .pill{
-    background:linear-gradient(180deg,#8a4de0,var(--purple-d)); border:4px solid #2a1070; border-radius:999px;
-    padding:6px 22px 6px 34px; min-width:210px; text-align:center; box-shadow:0 5px 0 rgba(0,0,0,.35), inset 0 3px 0 rgba(255,255,255,.35);
-  }
-  .pill .num{font-size:26px; -webkit-text-stroke:5px #2a1070; paint-order:stroke fill; letter-spacing:.5px}
-  .pill .of{font-size:18px; opacity:.85}
-  .bar{height:12px; max-width:300px; margin:12px auto 4px; background:rgba(0,0,0,.35); border:3px solid #2a1070; border-radius:99px; overflow:hidden}
-  .bar i{display:block; height:100%; width:0; background:linear-gradient(180deg,#ffd65a,#ff9a1a); transition:width .8s ease}
-  .meta{text-align:center; font-size:12px; opacity:.8}
-
-  .level{margin:14px auto 0; width:fit-content; padding:8px 20px; border-radius:16px; background:linear-gradient(180deg,#ffd65a,#ff9a1a);
-    color:#fff; border:4px solid #7a3a00; font-size:20px; -webkit-text-stroke:4px #7a3a00; paint-order:stroke fill; transform:rotate(-2deg);
-    animation:levelpop .7s cubic-bezier(.3,1.8,.5,1); display:none}
-  .level.show{display:block}
-  @keyframes levelpop{0%{transform:scale(.3) rotate(-12deg)}100%{transform:scale(1) rotate(-2deg)}}
-
-  h2{margin:24px 4px 10px; font-size:15px; letter-spacing:1.2px; text-transform:uppercase; -webkit-text-stroke:5px var(--ink); paint-order:stroke fill}
-  .grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
-  .card{
-    position:relative; background:linear-gradient(180deg,#8147d6,#5a2cb0); border:4px solid #2a1070; border-radius:20px;
-    padding:12px 10px 10px; text-align:center; box-shadow:0 5px 0 rgba(0,0,0,.35), inset 0 3px 0 rgba(255,255,255,.28);
-  }
-  .card.miss{background:linear-gradient(180deg,#5a3a8e,#3a2266); filter:saturate(.8)}
-  .av{width:62px; height:62px; border-radius:50%; margin:0 auto 6px; display:grid; place-items:center; font-size:28px;
-    border:4px solid #fff; box-shadow:0 3px 0 rgba(0,0,0,.35), inset 0 -6px 0 rgba(0,0,0,.18); -webkit-text-stroke:4px rgba(0,0,0,.45); paint-order:stroke fill}
-  .card.miss .av{filter:grayscale(.55)}
-  .nm{font-size:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  .am{font-size:15px; margin-top:2px; color:var(--gold)}
-  .miss .am{color:#ff9aa8}
-  .quip{font-size:11px; opacity:.75; margin-top:3px; font-weight:700; font-style:italic; min-height:14px}
-  .badge{position:absolute; top:-10px; right:-8px; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:17px;
-    border:3px solid #2a1070; box-shadow:0 3px 0 rgba(0,0,0,.35)}
-  .badge.ok{background:var(--green)} .badge.no{background:var(--red)}
-  .empty{grid-column:1/-1; text-align:center; opacity:.8; font-size:13px; padding:10px}
-  footer{margin-top:26px; text-align:center; font-size:12px; opacity:.75; line-height:1.6}
-  #confetti{position:fixed; inset:0; pointer-events:none; z-index:50}
+:root{--bg:#dcfbf0;--ink:#1d4a37;--soft:#5f8f7b;--line:#b7dccd;--pig:#2d6a4f;--gold:#f0a93a}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.4 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;display:flex;justify-content:center;-webkit-font-smoothing:antialiased}
+main{width:min(520px,100%);padding:28px 24px 56px;display:flex;flex-direction:column;align-items:center}
+header{width:100%;display:flex;justify-content:space-between;align-items:baseline}
+h1{font-size:20px;font-weight:800;letter-spacing:-.01em}
+#month{font-size:13px;color:var(--soft)}
+#stage{position:relative;width:min(400px,92%);margin-top:6px;user-select:none;-webkit-tap-highlight-color:transparent}
+svg{display:block;width:100%;height:auto;overflow:visible}
+#pig{cursor:pointer;transform-box:fill-box;transform-origin:50% 100%}
+.float{position:absolute;left:50%;top:18%;font-weight:800;font-size:22px;pointer-events:none;animation:fl 1.4s ease-out forwards}
+.float.bad{color:#c4553b}.float.good{color:var(--pig)}
+@keyframes fl{from{opacity:0;transform:translate(-50%,10px)}15%{opacity:1}to{opacity:0;transform:translate(-50%,-60px)}}
+#say{min-height:24px;margin-top:6px;color:var(--soft);font-size:15px;text-align:center}
+#amount{margin-top:26px;font-size:60px;font-weight:800;letter-spacing:-.03em;line-height:1}
+#goal{margin-top:4px;color:var(--soft);font-size:15px}
+#bar{width:min(300px,80%);height:6px;border-radius:6px;background:var(--line);margin-top:16px;overflow:hidden}
+#meter{height:100%;width:0;background:var(--pig);border-radius:6px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+#meta{margin-top:10px;font-size:13px;color:var(--soft)}
+.people{width:100%;margin-top:36px;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.people h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);font-weight:700;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-top:1px solid var(--line)}
+.row .n{display:flex;align-items:center;gap:10px}.ic{font-size:18px}.nm{font-weight:700}.q{font-size:13px;color:var(--soft);line-height:1.3}
+.dot-unused{width:9px;height:9px;border-radius:50%;background:var(--pig)}
+.owe .dot-unused{background:transparent;box-shadow:inset 0 0 0 2px var(--gold)}
+.row .a{font-size:14px;font-weight:700;color:var(--soft)}.owe .a{color:#c4553b}
+.empty{padding:9px 0;border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+footer{margin-top:40px;font-size:12px;color:var(--soft)}
+@media(max-width:420px){.people{grid-template-columns:1fr}#amount{font-size:52px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="orb o1"></div><div class="orb o2"></div>
 <main>
-  <h1>🐷 Fundesign Fund</h1>
-  <div class="sub" id="month"></div>
-
-  <div class="stage" id="stage">
-    <div class="bubble" id="bubble">Oink.</div>
-    <div id="canvasHost"></div>
+  <header><h1>Fundesign</h1><span id="month"></span></header>
+  <div id="stage">
+    <svg viewBox="70 60 620 650" role="img" aria-label="Piggy bank">
+      <defs>
+        <clipPath id="clipBody"><path id="bodyClip" d="M178 470C140 380 190 280 330 262C440 245 570 270 600 400C625 510 585 600 525 628L300 628C232 618 192 560 178 470Z"/></clipPath>
+        <clipPath id="clipAbove"><rect x="0" y="0" width="900" height="268"/></clipPath>
+        <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b6246"/><stop offset="1" stop-color="#31735a"/></linearGradient>
+      </defs>
+      <ellipse id="shadow" cx="380" cy="668" rx="228" ry="36" fill="#b7dccd"/>
+      <g id="pig">
+        <!-- back legs -->
+        <path d="M212 585L228 655Q250 665 290 650L292 585Z" fill="#235840"/>
+        <path d="M392 592L398 656Q430 664 468 652L470 595Z" fill="#235840"/>
+        <!-- far ear -->
+        <path d="M152 292L186 270L226 300L168 350Z" fill="#3a7d5c"/>
+        <!-- body -->
+        <path d="M178 470C140 380 190 280 330 262C440 245 570 270 600 400C625 510 585 600 525 628L300 628C232 618 192 560 178 470Z" fill="url(#gBody)"/>
+        <!-- fund level -->
+        <g clip-path="url(#clipBody)">
+          <g id="level" style="transform:translateY(640px)">
+            <path id="wave" d="M0 0 q40 -14 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 V700 H0Z" transform="translate(-80 0)" fill="#3f8d6a" opacity=".55">
+              <animateTransform attributeName="transform" type="translate" values="-80 0;0 0" dur="3.2s" repeatCount="indefinite"/>
+            </path>
+          </g>
+        </g>
+        <!-- front legs -->
+        <path d="M288 585L322 676Q352 684 392 672L398 585Z" fill="#2d6a4f"/>
+        <path d="M468 598L480 664Q515 672 552 660L568 590Z" fill="#2d6a4f"/>
+        <!-- slot -->
+        <path d="M338 264L432 256L438 267L343 276Z" fill="#183a2a"/>
+        <!-- near ear -->
+        <path d="M286 304Q318 268 352 284Q364 322 332 364Q294 344 286 304Z" fill="#4c9876"/>
+        <path d="M300 306Q322 288 342 296Q348 322 330 346Q308 330 300 306Z" fill="#3a7d5c"/>
+        <!-- cheek -->
+        <ellipse cx="298" cy="468" rx="32" ry="20" fill="#3f8a66" opacity=".8"/>
+        <!-- tail -->
+        <path id="tail" d="M598 420C624 412 630 392 624 376C620 360 652 352 655 369C657 383 637 387 632 375" fill="none" stroke="#2f7052" stroke-width="9" stroke-linecap="round"/>
+        <!-- snout -->
+        <ellipse cx="172" cy="482" rx="62" ry="52" fill="#245a41"/>
+        <ellipse cx="160" cy="470" rx="62" ry="52" fill="#3c8562"/>
+        <ellipse cx="125" cy="472" rx="7" ry="15" fill="#12281d"/>
+        <ellipse cx="160" cy="476" rx="7" ry="15" fill="#12281d"/>
+        <!-- eyes -->
+        <g id="eyes" fill="#0f1f18">
+          <circle class="eye" cx="153" cy="398" r="11"/><circle class="eye" cx="248" cy="408" r="11"/>
+        </g>
+      </g>
+      <!-- coin -->
+      <g clip-path="url(#clipAbove)"><g id="coinPos"><g id="coin" transform="translate(348 145)">
+        <g id="coinSpin"><ellipse rx="46" ry="56" transform="rotate(14)" fill="#d6892a"/><ellipse rx="42" ry="52" cx="-4" cy="-2" transform="rotate(14)" fill="#f0a93a"/><text x="-6" y="14" text-anchor="middle" font-size="46" font-weight="300" fill="#fff6dd" font-family="Georgia,serif" transform="rotate(14)">$</text></g>
+      </g></g></g>
+    </svg>
   </div>
-
-  <div class="hud">
-    <svg class="gem" viewBox="0 0 74 50"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a0"/><stop offset="1" stop-color="#ff9a1a"/></linearGradient></defs>
-      <path d="M12 14 L58 6 L68 22 L60 44 L14 40 L6 24Z" fill="url(#gg)" stroke="#7a3a00" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M16 18 L56 12" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/></svg>
-    <div class="pill"><span class="num" id="amount">0</span> <span class="of" id="goal"></span></div>
-  </div>
-  <div class="bar"><i id="meter"></i></div>
-  <div class="meta" id="meta"></div>
-  <div style="text-align:center"><div class="level" id="level">⭐ LEVEL COMPLETE! ⭐</div></div>
-
-  <h2>Squad ready</h2>
-  <div class="grid" id="paidList"></div>
-  <h2>Missing in action</h2>
-  <div class="grid" id="owingList"></div>
-
+  <p id="say" aria-live="polite"></p>
+  <div id="amount">৳0</div>
+  <div id="goal"></div>
+  <div id="bar"><div id="meter"></div></div>
+  <div id="meta"></div>
+  <section class="people">
+    <div><h2>Legends</h2><div id="paidList"></div></div>
+    <div><h2>Wall of shame</h2><div id="owingList"></div></div>
+  </section>
   <footer id="foot"></footer>
 </main>
-<canvas id="confetti"></canvas>
-
-<!--BUNDLE-->
-<script>
-/*APP*/
-</script>
+<script>/*APP*/</script>
 </body>
 </html>
