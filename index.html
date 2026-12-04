@@ -244,15 +244,23 @@ footer{margin-top:40px;font-size:12px;color:var(--soft)}
   // ---- data: live from data.json, embedded copy as fallback ----
   async function refresh(first) {
     try {
-      const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) throw 0;
-      const next = sanitize(await r.json()), key = JSON.stringify(next);
+      let raw;
+      if (/\.github\.io$/.test(location.hostname)) {
+        // GitHub's API has no CDN cache, so edits show up almost instantly
+        try { const a = await fetch('https://api.github.com/repos/iShowkot/fundesign/contents/data.json', { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json' } }); if (a.ok) raw = await a.json(); } catch (e) {}
+      }
+      if (!raw) {
+        const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) throw 0;
+        raw = await r.json();
+      }
+      const next = sanitize(raw), key = JSON.stringify(next);
       if (key !== lastKey) { lastKey = key; S = next; render(); }
     } catch (e) { if (first) { lastKey = JSON.stringify(S); render(); } }
   }
   $('month').textContent = new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' });
   refresh(true);
-  setInterval(refresh, 45000);
+  setInterval(refresh, 90000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   window.piggy = { feed: feedCoin, spit: spitCoin };
 })();
